@@ -13,7 +13,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: unzip -o meu_treino_android_novo.zip -x '.github/*'
+     unzip -o meu_treino_premium.zip
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
