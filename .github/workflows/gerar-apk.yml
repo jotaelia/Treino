@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "*.zip"
-      - ".github/workflows/gerar-apk.yml"
+      - '**.zip'
+      - '.github/workflows/gerar-apk.yml'
 
 jobs:
   build:
@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -28,37 +28,47 @@ jobs:
       - name: Extrair projeto
         shell: bash
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+          ZIP_FILE=$(find . -type f -name "*.zip" \
+            -not -path "./.git/*" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERRO: Nenhum arquivo ZIP encontrado na raiz do repositorio."
+            echo "ERRO: Nenhum arquivo ZIP encontrado."
             exit 1
           fi
 
           echo "Arquivo encontrado: $ZIP_FILE"
+
           mkdir -p appsrc
           unzip -q "$ZIP_FILE" -d appsrc
 
       - name: Localizar projeto Android
         shell: bash
         run: |
-          GRADLEW=$(find appsrc -type f -name gradlew | head -n 1)
+          GRADLEW=$(find appsrc -type f \
+            -name gradlew -print -quit)
 
           if [ -z "$GRADLEW" ]; then
-            echo "ERRO: Nao foi encontrado o arquivo gradlew."
-            echo "Verifique se o ZIP contem um projeto Android completo."
+            echo "ERRO: Arquivo gradlew nao encontrado."
+            echo "Verifique se o ZIP contem o Gradle Wrapper."
+            echo "Arquivos encontrados:"
+            find appsrc -maxdepth 4 -type f | head -n 100
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$GRADLEW")
+
+          echo "Projeto encontrado em: $PROJECT_DIR"
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
           chmod +x "$GRADLEW"
 
       - name: Gerar APK
         shell: bash
         run: |
           cd "$PROJECT_DIR"
-          ./gradlew assembleDebug
+
+          ./gradlew --no-daemon assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
